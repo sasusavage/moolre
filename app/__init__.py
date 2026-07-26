@@ -57,13 +57,14 @@ def seed_products():
     if Product.query.count() > 0:
         return
 
+    # Prices deliberately kept between 1 and 5 so a small wallet balance can
+    # cover many real test transactions.
     demo = [
-        ("Jollof Rice Combo", "Party jollof with grilled chicken and salad.", 45.00, "🍛"),
-        ("Bag of Sachet Water", "Pack of 30. Chilled on request.", 8.50, "💧"),
-        ("Ankara Shirt", "Hand-sewn, medium fit, assorted prints.", 180.00, "👕"),
-        ("Phone Airtime Top-up", "Instant credit to any Ghanaian network.", 20.00, "📱"),
-        ("Shea Butter Tub", "Raw unrefined, 500g, from Tamale.", 65.00, "🧴"),
-        ("Test Item (1 pesewa)", "Cheapest possible real transaction for testing.", 0.01, "🧪"),
+        ("Sachet Water", "Chilled, straight from the fridge.", 1.00, "💧"),
+        ("Meat Pie", "Hot, flaky, freshly baked.", 2.00, "🥟"),
+        ("Bottled Coke", "500ml, ice cold.", 3.00, "🥤"),
+        ("Waakye Pack", "Rice and beans with shito and egg.", 4.00, "🍚"),
+        ("Jollof Rice Combo", "Jollof with grilled chicken and salad.", 5.00, "🍛"),
     ]
 
     for name, description, price, emoji in demo:
