@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Messaging — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>SMS</h1>
+<p class="sub">Transactional and bulk messaging, plus sender ID management.</p>
+
+<div class="row" style="margin-bottom:16px">
+  <div class="stat" style="min-width:200px">
+    <div class="n">{{ balance.get('balance', '—') if balance else '—' }}</div>
+    <div class="l">SMS credits</div>
+  </div>
+  <a class="btn ghost" href="{{ url_for('messaging.whatsapp') }}">WhatsApp →</a>
+</div>
+
+{% if error %}<div class="note warn">{{ error }}</div>{% endif %}
+
+<div class="note">
+  <strong>Sender IDs must be approved first.</strong> The name recipients see
+  (e.g. "MyShop") has to be registered and cleared by the networks before
+  anything will deliver — allow a few working days. Until then your messages
+  will be accepted by the API and quietly dropped by the network.
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2 style="margin-top:0">Send a message</h2>
+    <p class="muted" style="font-size:13px">
+      One number or many — comma or newline separated. Bulk is the same API call,
+      which is why a marketing blast and an OTP cost you the same code path.</p>
+    <form method="post" action="{{ url_for('messaging.send') }}">
+      <label>Sender ID</label>
+      <input name="senderid" value="{{ config.SMS_SENDER_ID }}">
+      <label>Recipients</label>
+      <textarea name="recipients" placeholder="233244000001, 233200000002" required></textarea>
+      <label>Message</label>
+      <textarea name="message" placeholder="Your order has shipped." required></textarea>
+      <div style="margin-top:12px"><button type="submit">Send</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Sender IDs</h2>
+    <form method="post" action="{{ url_for('messaging.sender_id') }}">
+      <label>Sender ID</label>
+      <input name="senderid" placeholder="MyShop" required>
+      <div class="row" style="margin-top:12px">
+        <button type="submit" name="action" value="create">Register</button>
+        <button class="ghost" type="submit" name="action" value="status">Check status</button>
+      </div>
+    </form>
+
+    <h2>Delivery receipts</h2>
+    <p class="muted" style="font-size:13px">
+      Each message carries a unique <code>ref</code>. That is the only way to ask
+      later whether it actually reached the handset.</p>
+    <form method="post" action="{{ url_for('messaging.refresh_status') }}">
+      <button class="ghost" type="submit">Refresh pending statuses</button>
+    </form>
+  </div>
+</div>
+
+<h2>Sent messages</h2>
+<div class="card scroll">
+  {% if logs %}
+  {% set tags = {'delivered':'ok','sent':'pend','sent_to_network':'pend',
+                 'failed':'err','pending':'mut','simulated':'mut'} %}
+  <table>
+    <tr><th>Ref</th><th>Recipient</th><th>Sender</th><th>Message</th><th>Status</th><th>When</th></tr>
+    {% for entry in logs %}
+    <tr>
+      <td><code style="font-size:12px">{{ entry.ref }}</code></td>
+      <td>{{ entry.recipient }}</td>
+      <td class="muted">{{ entry.sender_id }}</td>
+      <td class="muted" style="max-width:300px">{{ entry.message[:80] }}</td>
+      <td><span class="tag {{ tags.get(entry.status,'mut') }}">{{ entry.status }}</span></td>
+      <td class="muted">{{ entry.created_at.strftime('%m-%d %H:%M') }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Nothing sent yet.</p>{% endif %}
+</div>
+{% endblock %}

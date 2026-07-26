@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ batch.name }} — Payouts{% endblock %}
+
+{% block body %}
+<h1>{{ batch.name }}</h1>
+<p class="sub">{{ batch.items|length }} recipients ·
+   {{ config.CURRENCY }} {{ '%.2f'|format(batch.total_amount) }} ·
+   <span class="tag mut">{{ batch.status }}</span></p>
+
+<div class="row" style="margin-bottom:16px">
+  <form method="post" action="{{ url_for('payouts.validate_batch', batch_id=batch.id) }}">
+    <button class="ghost" type="submit">1 · Validate recipient names</button>
+  </form>
+  <form method="post" action="{{ url_for('payouts.run_batch', batch_id=batch.id) }}"
+        onsubmit="return confirm('This sends real money to every pending recipient. Continue?')">
+    <button type="submit">2 · Run batch</button>
+  </form>
+</div>
+
+<div class="note">
+  <strong>Validate before you pay.</strong> Moolre returns the name actually
+  registered on each number. Compare it to who you think you are paying — a
+  mistyped digit is a real person who will keep your money.
+</div>
+
+<div class="card scroll">
+  {% set tags = {'successful':'ok','failed':'err','pending':'mut','unknown':'pend'} %}
+  <table>
+    <tr><th>Recipient</th><th>Registered name</th><th>Phone</th><th>Network</th>
+        <th>Amount</th><th>Status</th><th>Detail</th><th></th></tr>
+    {% for item in batch.items %}
+    <tr>
+      <td>{{ item.recipient_name }}</td>
+      <td>
+        {% if item.validated_name %}
+          {% set matches = item.recipient_name.split()[0].upper() in item.validated_name.upper() %}
+          <span class="{{ '' if matches else 'tag err' }}">{{ item.validated_name }}</span>
+          {% if not matches %}<br><span class="muted" style="font-size:12px">name mismatch — check this</span>{% endif %}
+        {% else %}<span class="muted">not validated</span>{% endif %}
+      </td>
+      <td class="muted">{{ item.recipient_phone }}</td>
+      <td class="muted">{{ item.network }}</td>
+      <td>{{ config.CURRENCY }} {{ '%.2f'|format(item.amount) }}</td>
+      <td><span class="tag {{ tags.get(item.status,'mut') }}">{{ item.status }}</span></td>
+      <td class="muted" style="font-size:13px;max-width:260px">{{ item.message or '—' }}</td>
+      <td>
+        {% if item.status in ('unknown','pending','failed') %}
+        <form method="post" action="{{ url_for('payouts.check_item', item_id=item.id) }}">
+          <button class="ghost small" type="submit">Check</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if batch.items | selectattr('status', 'equalto', 'unknown') | list %}
+<div class="note warn">
+  <strong>Some payouts came back UNKNOWN.</strong> Do not re-run them. Use
+  "Check" on each row to resolve the real status by <code>externalref</code>
+  first — that is the difference between reconciling and double-paying.
+</div>
+{% endif %}
+{% endblock %}

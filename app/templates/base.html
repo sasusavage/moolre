@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Moolre Sandbox{% endblock %}</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1e222b; --line: #2a2f3a;
+    --text: #e6e9ef; --muted: #98a1b3; --accent: #4f8cff; --accent-dim: #2c4f8f;
+    --ok: #3ecf8e; --warn: #f5a524; --err: #f2545b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header { background: var(--panel); border-bottom: 1px solid var(--line);
+           padding: 0 20px; position: sticky; top: 0; z-index: 10; }
+  nav { display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
+        max-width: 1200px; margin: 0 auto; }
+  nav .brand { font-weight: 700; margin-right: 16px; padding: 14px 0; }
+  nav a.item { padding: 14px 12px; color: var(--muted); font-size: 14px; }
+  nav a.item:hover { color: var(--text); text-decoration: none; }
+  nav a.item.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 20px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line);
+          border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .g4 { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
+
+  .stat { background: var(--panel); border: 1px solid var(--line);
+          border-radius: 10px; padding: 14px 16px; }
+  .stat .n { font-size: 24px; font-weight: 650; }
+  .stat .l { color: var(--muted); font-size: 12px; text-transform: uppercase;
+             letter-spacing: .05em; margin-top: 2px; }
+
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea {
+    width: 100%; padding: 9px 11px; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 7px; font: inherit; font-size: 14px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-dim); }
+  textarea { min-height: 90px; resize: vertical; font-family: ui-monospace, monospace; }
+
+  button, .btn { display: inline-block; padding: 9px 15px; border-radius: 7px;
+    border: 1px solid var(--accent-dim); background: var(--accent); color: #fff;
+    font: inherit; font-size: 14px; font-weight: 550; cursor: pointer; }
+  button:hover, .btn:hover { filter: brightness(1.1); text-decoration: none; }
+  button.ghost, .btn.ghost { background: transparent; color: var(--text);
+                             border-color: var(--line); }
+  button.danger { background: var(--err); border-color: var(--err); }
+  button.small, .btn.small { padding: 5px 10px; font-size: 13px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--muted); font-size: 12px; font-weight: 600;
+       text-transform: uppercase; letter-spacing: .04em;
+       padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .scroll { overflow-x: auto; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 20px;
+         font-size: 12px; font-weight: 600; border: 1px solid; }
+  .tag.ok { color: var(--ok); border-color: #1f6b4d; background: #10261e; }
+  .tag.pend { color: var(--warn); border-color: #7a5510; background: #2a2010; }
+  .tag.err { color: var(--err); border-color: #7a2b2f; background: #2a1417; }
+  .tag.mut { color: var(--muted); border-color: var(--line); background: var(--panel-2); }
+
+  .flash { padding: 11px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+  .flash.success { background: #10261e; border: 1px solid #1f6b4d; color: #a6e9c9; }
+  .flash.error { background: #2a1417; border: 1px solid #7a2b2f; color: #f3b2b5; }
+
+  .note { background: var(--panel-2); border-left: 3px solid var(--accent);
+          padding: 11px 14px; border-radius: 0 7px 7px 0; font-size: 14px;
+          color: var(--muted); margin: 12px 0; }
+  .note strong { color: var(--text); }
+  .note.warn { border-left-color: var(--warn); }
+
+  code, pre { font-family: ui-monospace, "Cascadia Code", monospace; font-size: 13px; }
+  code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--panel-2); border: 1px solid var(--line); padding: 12px;
+        border-radius: 8px; overflow-x: auto; }
+  .muted { color: var(--muted); }
+  .right { text-align: right; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <nav>
+    <span class="brand">⚡ Moolre Sandbox</span>
+    {% set ep = request.endpoint or '' %}
+    <a class="item {{ 'on' if ep.startswith('shop.') }}" href="{{ url_for('shop.index') }}">Shop</a>
+    <a class="item {{ 'on' if ep == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <a class="item {{ 'on' if 'order' in ep and ep.startswith('admin') }}" href="{{ url_for('admin.orders') }}">Orders</a>
+    <a class="item {{ 'on' if ep == 'admin.transactions' }}" href="{{ url_for('admin.transactions') }}">Transactions</a>
+    <a class="item {{ 'on' if ep == 'admin.webhooks' }}" href="{{ url_for('admin.webhooks') }}">Webhooks</a>
+    <a class="item {{ 'on' if ep == 'admin.wallet' }}" href="{{ url_for('admin.wallet') }}">Wallet</a>
+    <a class="item {{ 'on' if ep.startswith('payouts.') }}" href="{{ url_for('payouts.index') }}">Payouts</a>
+    <a class="item {{ 'on' if ep.startswith('messaging.') }}" href="{{ url_for('messaging.index') }}">Messaging</a>
+    <a class="item {{ 'on' if ep == 'admin.tools' }}" href="{{ url_for('admin.tools') }}">POS &amp; Links</a>
+    <a class="item {{ 'on' if ep == 'ussd.ussd_simulator' }}" href="{{ url_for('ussd.ussd_simulator') }}">USSD</a>
+  </nav>
+</header>
+
+<main>
+  {% if config and config.SIMULATE %}
+    <div class="note warn"><strong>Simulate mode is on.</strong>
+      No real Moolre calls are made and no money moves. Set <code>SIMULATE=false</code>
+      once your credentials are in place.</div>
+  {% endif %}
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, text in messages %}
+      <div class="flash {{ category }}">{{ text }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% block body %}{% endblock %}
+</main>
+</body>
+</html>

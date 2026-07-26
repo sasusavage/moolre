@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}USSD — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>USSD</h1>
+<p class="sub">The offline channel — a shop that works on a phone with no internet.</p>
+
+<div class="note">
+  <strong>How it works:</strong> the customer dials a shortcode like
+  <code>*203*109#</code>. Moolre POSTs each keypress to your callback, and you
+  reply with the next screen. Your reply says whether to keep the session open
+  (<code>reply: true</code>) or end it (<code>reply: false</code>).
+</div>
+
+<div class="note warn">
+  <strong>Two constraints that shape the code:</strong>
+  <ul style="margin:8px 0 0;padding-left:20px">
+    <li><strong>Answer in under 2 seconds.</strong> Never call a payment API while
+      the customer is waiting — the session will time out. This app fires the
+      payment on a background thread and replies immediately.</li>
+    <li><strong>End the session before triggering a payment prompt.</strong> Networks
+      will not display a MoMo PIN prompt while a USSD session is still open, so
+      the last screen closes the session and the prompt arrives a moment later.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Your USSD callback URL</h2>
+  <p class="muted" style="font-size:13px">Register this with Moolre to get a shortcode assigned:</p>
+  <pre>{{ (config.CALLBACK_BASE_URL or 'https://your-app.coolify.example') }}/ussd/callback</pre>
+
+  <h2>Try the menu locally</h2>
+  <p class="muted" style="font-size:13px">
+    Simulates what Moolre sends. Each "keypress" is a separate POST carrying the
+    same <code>sessionId</code> — that ID is how you track where the customer is.</p>
+
+  <div class="row">
+    <input id="msisdn" placeholder="233244000001" value="233244000001" style="max-width:200px">
+    <button class="ghost" onclick="startSession()">Dial *203#</button>
+  </div>
+
+  <div id="screen" style="display:none;margin-top:16px;max-width:340px">
+    <pre id="screenText" style="min-height:110px;white-space:pre-wrap"></pre>
+    <div class="row">
+      <input id="reply" placeholder="Your reply" style="max-width:200px">
+      <button class="ghost" onclick="sendReply()">Send</button>
+    </div>
+    <p class="muted" id="sessionNote" style="font-size:12px;margin-top:8px"></p>
+  </div>
+</div>
+
+<h2>Recent sessions</h2>
+<div class="card scroll">
+  {% if sessions %}
+  <table>
+    <tr><th>Session ID</th><th>Phone</th><th>Stage</th><th>Context</th><th>Updated</th></tr>
+    {% for session in sessions %}
+    <tr>
+      <td><code style="font-size:12px">{{ session.session_id }}</code></td>
+      <td>{{ session.msisdn }}</td>
+      <td><span class="tag mut">{{ session.stage }}</span></td>
+      <td class="muted"><code style="font-size:12px">{{ session.context }}</code></td>
+      <td class="muted">{{ session.updated_at.strftime('%m-%d %H:%M:%S') }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No sessions yet — dial above to create one.</p>{% endif %}
+</div>
+
+<script>
+let sessionId = null;
+
+async function post(body) {
+  const response = await fetch("{{ url_for('ussd.ussd_callback') }}", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body)
+  });
+  return response.json();
+}
+
+function render(result) {
+  document.getElementById("screen").style.display = "block";
+  document.getElementById("screenText").textContent = result.message;
+  const open = result.reply;
+  document.getElementById("reply").disabled = !open;
+  document.getElementById("sessionNote").textContent = open
+    ? "Session open — reply to continue."
+    : "Session ended. If you confirmed a purchase, the payment prompt fires now — check Orders.";
+}
+
+async function startSession() {
+  sessionId = "SIM-" + Date.now();
+  const msisdn = document.getElementById("msisdn").value.trim();
+  render(await post({sessionId, msisdn, new: true, message: "", network: 3}));
+}
+
+async function sendReply() {
+  const input = document.getElementById("reply");
+  const msisdn = document.getElementById("msisdn").value.trim();
+  const result = await post({sessionId, msisdn, new: false, message: input.value.trim(), network: 3});
+  input.value = "";
+  render(result);
+}
+</script>
+{% endblock %}

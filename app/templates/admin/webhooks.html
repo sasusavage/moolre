@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Webhooks — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>Webhook events</h1>
+<p class="sub">Every callback this app received, verified or not.</p>
+
+<div class="note">
+  <strong>Your callback URL:</strong>
+  <code>{{ (config.CALLBACK_BASE_URL or 'https://your-app.coolify.example') }}/webhook/moolre</code><br>
+  Register it on your wallet from the <a href="{{ url_for('admin.wallet') }}">Wallet page</a>
+  once this app is deployed and reachable over https.
+</div>
+
+<div class="note warn">
+  <strong>Why verification matters:</strong> this endpoint is public. Anything that
+  can POST to it could claim an order was paid. Moolre includes your wallet
+  <code>secret</code> in the payload and we compare it before trusting a single
+  field. Rejected rows below are payloads that failed that check.
+</div>
+
+<div class="card">
+  {% if events %}
+    {% for event in events %}
+    <div style="border-bottom:1px solid var(--line);padding:12px 0">
+      <div class="row">
+        <span class="tag {{ 'ok' if event.verified else 'err' }}">
+          {{ 'verified' if event.verified else 'rejected' }}</span>
+        {% if event.external_ref %}
+          <a href="{{ url_for('admin.order_detail', external_ref=event.external_ref) }}">
+            <code>{{ event.external_ref }}</code></a>
+        {% else %}<span class="muted">no reference</span>{% endif %}
+        <span class="muted">txstatus {{ event.tx_status }}</span>
+        <span class="muted">{{ event.received_at.strftime('%Y-%m-%d %H:%M:%S') }}
+          from {{ event.source_ip }}</span>
+      </div>
+      <div class="muted" style="font-size:13px;margin:4px 0">{{ event.note }}</div>
+      <details><summary class="muted" style="cursor:pointer;font-size:13px">Raw payload</summary>
+        <pre>{{ event.payload }}</pre></details>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted">Nothing received yet. Until this app is publicly reachable,
+      Moolre cannot call it — use "Simulate a callback" on an order, or poll
+      status directly.</p>
+  {% endif %}
+</div>
+{% endblock %}

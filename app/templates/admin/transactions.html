@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Transactions — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>Transactions</h1>
+<p class="sub">Every money movement recorded by this app, in and out.</p>
+
+<div class="note">
+  <strong>Amount vs value:</strong> <code>amount</code> is what was charged;
+  <code>value</code> is what actually landed in your wallet after Moolre's fee.
+  The difference is the fee column — that is how billing works on collections.
+</div>
+
+<div class="card scroll">
+  {% if transactions %}
+  {% set tags = {'successful':'ok','failed':'err','pending':'pend','unknown':'pend'} %}
+  <table>
+    <tr><th>Reference</th><th>Dir</th><th>Channel</th><th>Counterparty</th>
+        <th>Amount</th><th>Net</th><th>Fee</th><th>Status</th><th>When</th></tr>
+    {% for tx in transactions %}
+    <tr>
+      <td><code>{{ tx.external_ref }}</code></td>
+      <td>{{ 'IN' if tx.direction == 'in' else 'OUT' }}</td>
+      <td class="muted">{{ tx.channel }}</td>
+      <td>{{ tx.counterparty_name or '—' }}<br><span class="muted">{{ tx.counterparty }}</span></td>
+      <td>{{ tx.currency }} {{ '%.2f'|format(tx.amount) if tx.amount is not none else '—' }}</td>
+      <td>{{ '%.2f'|format(tx.value) if tx.value is not none else '—' }}</td>
+      <td class="muted">{{ '%.2f'|format(tx.fee) if tx.fee is not none else '—' }}</td>
+      <td><span class="tag {{ tags.get(tx.status,'mut') }}">{{ tx.status }}</span></td>
+      <td class="muted">{{ tx.created_at.strftime('%m-%d %H:%M') }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No transactions yet.</p>{% endif %}
+</div>
+{% endblock %}

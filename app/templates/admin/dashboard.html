@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>Dashboard</h1>
+<p class="sub">Live view of the money flowing through this sandbox.</p>
+
+{% if missing %}
+<div class="note warn">
+  <strong>Missing environment variables:</strong> {{ missing|join(', ') }}.
+  Live Moolre calls will fail until these are set. Add them in your Coolify
+  environment panel (or a local <code>.env</code>), then restart.
+</div>
+{% endif %}
+
+<div class="grid g4">
+  <div class="stat"><div class="n">{{ stats.orders_total }}</div><div class="l">Orders</div></div>
+  <div class="stat"><div class="n" style="color:var(--ok)">{{ stats.orders_paid }}</div><div class="l">Paid</div></div>
+  <div class="stat"><div class="n" style="color:var(--warn)">{{ stats.orders_pending }}</div><div class="l">Pending</div></div>
+  <div class="stat"><div class="n" style="color:var(--err)">{{ stats.orders_failed }}</div><div class="l">Failed</div></div>
+  <div class="stat"><div class="n">{{ config.CURRENCY }} {{ '%.2f'|format(stats.revenue) }}</div><div class="l">Collected</div></div>
+  <div class="stat"><div class="n">{{ stats.webhooks }}</div><div class="l">Webhooks</div></div>
+</div>
+
+{% if stats.webhooks_rejected %}
+<div class="note warn" style="margin-top:16px">
+  <strong>{{ stats.webhooks_rejected }} webhook(s) were rejected</strong> because the
+  secret did not match. That is the check working — but if you expected those to
+  be real, confirm <code>MOOLRE_SECRET</code> matches your wallet's secret.
+  <a href="{{ url_for('admin.webhooks') }}">Inspect them</a>.
+</div>
+{% endif %}
+
+<h2>Wallet</h2>
+<div class="card">
+  {% if wallet %}
+    <div style="font-size:26px;font-weight:650">
+      {{ config.CURRENCY }} {{ wallet.get('balance', '—') }}</div>
+    <div class="muted">{{ wallet.get('accountname', '') }}
+      · callback: <code>{{ wallet.get('callback') or 'not set' }}</code></div>
+  {% else %}
+    <div class="muted">{{ wallet_error or 'Balance unavailable.' }}</div>
+  {% endif %}
+  <div style="margin-top:12px"><a class="btn ghost small" href="{{ url_for('admin.wallet') }}">Wallet details</a></div>
+</div>
+
+<h2>Recent orders</h2>
+<div class="card scroll">
+  {% if orders %}
+  <table>
+    <tr><th>Reference</th><th>Customer</th><th>Amount</th><th>Method</th><th>Status</th><th>Created</th></tr>
+    {% set tags = {'paid':'ok','failed':'err','awaiting_payment':'pend','awaiting_otp':'pend','pending':'mut'} %}
+    {% for order in orders %}
+    <tr>
+      <td><a href="{{ url_for('admin.order_detail', external_ref=order.external_ref) }}">
+        <code>{{ order.external_ref }}</code></a></td>
+      <td>{{ order.customer_name or '—' }}<br><span class="muted">{{ order.customer_phone }}</span></td>
+      <td>{{ order.currency }} {{ '%.2f'|format(order.amount) }}</td>
+      <td class="muted">{{ order.method }}</td>
+      <td><span class="tag {{ tags.get(order.status,'mut') }}">{{ order.status.replace('_',' ') }}</span></td>
+      <td class="muted">{{ order.created_at.strftime('%m-%d %H:%M') }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+    <p class="muted">No orders yet. <a href="{{ url_for('shop.index') }}">Place one from the shop</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

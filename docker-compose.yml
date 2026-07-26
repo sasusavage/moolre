@@ -1,0 +1,10 @@
+# Local development. Coolify builds from the Dockerfile directly and supplies
+# environment variables from its own panel — it does not use this file.
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    restart: unless-stopped

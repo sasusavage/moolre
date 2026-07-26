@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Wallet — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>Wallet</h1>
+<p class="sub">Live balance and the transactions Moolre itself holds.</p>
+
+<div class="grid g2">
+  <div class="card">
+    <h2 style="margin-top:0">Balance</h2>
+    {% if balance %}
+      <div style="font-size:30px;font-weight:650">
+        {{ config.CURRENCY }} {{ balance.get('balance', '—') }}</div>
+      <div class="muted">{{ balance.get('accountname', '') }}</div>
+      <div class="muted" style="margin-top:6px">
+        Registered callback: <code>{{ balance.get('callback') or 'not set' }}</code></div>
+    {% else %}
+      <p class="muted">{{ error or 'Unavailable.' }}</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Callback URL</h2>
+    <p class="muted" style="font-size:13px">
+      This is how Moolre tells you a payment succeeded. Set it to your deployed
+      URL plus <code>/webhook/moolre</code>. Until it is set and publicly
+      reachable, orders will sit in "awaiting payment" and you will have to poll.</p>
+    <form method="post" action="{{ url_for('admin.set_callback') }}">
+      <label>Callback URL</label>
+      <input name="callback" placeholder="https://your-app.coolify.example/webhook/moolre"
+             value="{{ (config.CALLBACK_BASE_URL + '/webhook/moolre') if config.CALLBACK_BASE_URL else '' }}">
+      <div style="margin-top:12px"><button type="submit">Update wallet callback</button></div>
+    </form>
+  </div>
+</div>
+
+<h2>Recent transactions at Moolre</h2>
+<p class="sub">Straight from the Moolre API — compare against your local
+   Transactions table to spot anything the webhook missed.</p>
+<div class="card scroll">
+  {% if remote_tx %}
+  <table>
+    <tr><th>Transaction ID</th><th>Type</th><th>Payer</th><th>Payee</th>
+        <th>Amount</th><th>Status</th><th>When</th></tr>
+    {% for tx in remote_tx %}
+    <tr>
+      <td><code>{{ tx.get('transactionid','—') }}</code></td>
+      <td class="muted">{{ tx.get('txtype','—') }}</td>
+      <td>{{ tx.get('payer','—') }}</td>
+      <td>{{ tx.get('payee','—') }}</td>
+      <td>{{ tx.get('amount','—') }}</td>
+      <td>{{ tx.get('txstatus','—') }}</td>
+      <td class="muted">{{ tx.get('ts','—') }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">{{ error or 'No transactions returned.' }}</p>{% endif %}
+</div>
+{% endblock %}

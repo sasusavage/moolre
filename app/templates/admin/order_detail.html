@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.external_ref }}{% endblock %}
+
+{% block body %}
+{% set tags = {'paid':'ok','successful':'ok','failed':'err','awaiting_payment':'pend',
+               'awaiting_otp':'pend','pending':'mut','unknown':'pend'} %}
+
+<h1>{{ order.external_ref }}</h1>
+<p class="sub">
+  <span class="tag {{ tags.get(order.status,'mut') }}">{{ order.status.replace('_',' ') }}</span>
+  &nbsp;{{ order.currency }} {{ '%.2f'|format(order.amount) }} ·
+  {{ order.customer_phone }} · {{ order.network }} · via {{ order.method }}
+</p>
+
+<div class="grid g2">
+  <div class="card">
+    <h2 style="margin-top:0">Order</h2>
+    <table>
+      <tr><td class="muted">Customer</td><td>{{ order.customer_name or '—' }}</td></tr>
+      <tr><td class="muted">Phone</td><td>{{ order.customer_phone }}</td></tr>
+      <tr><td class="muted">Created</td><td>{{ order.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td></tr>
+      <tr><td class="muted">Paid at</td><td>{{ order.paid_at.strftime('%Y-%m-%d %H:%M:%S') if order.paid_at else '—' }}</td></tr>
+      <tr><td class="muted">Moolre ID</td><td><code>{{ order.moolre_transaction_id or '—' }}</code></td></tr>
+      {% if order.failure_reason %}
+      <tr><td class="muted">Failure</td><td>{{ order.failure_reason }}</td></tr>{% endif %}
+      {% if order.payment_url %}
+      <tr><td class="muted">Link</td>
+          <td><a href="{{ order.payment_url }}" target="_blank" rel="noopener">open</a></td></tr>{% endif %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Resolve status</h2>
+    <p class="muted" style="font-size:13px">
+      Ask Moolre what actually happened. This is the fallback when a webhook
+      never arrives — and the only safe way to resolve an unknown result.</p>
+    <form method="post" action="{{ url_for('admin.poll_order', external_ref=order.external_ref) }}">
+      <button type="submit">Poll Moolre by externalref</button>
+    </form>
+
+    <h2>Simulate a callback</h2>
+    <p class="muted" style="font-size:13px">
+      Applies a result locally, exactly as a real webhook would. Use this to see
+      the full lifecycle before your public callback URL exists.</p>
+    <form method="post" action="{{ url_for('admin.simulate_callback', external_ref=order.external_ref) }}">
+      <label>Outcome</label>
+      <select name="outcome">
+        <option value="1">Successful</option>
+        <option value="2">Failed</option>
+        <option value="0">Pending</option>
+      </select>
+      <div style="margin-top:12px"><button class="ghost" type="submit">Apply simulated result</button></div>
+    </form>
+  </div>
+</div>
+
+<h2>Transactions</h2>
+<div class="card scroll">
+  {% if transactions %}
+  <table>
+    <tr><th>Direction</th><th>Amount</th><th>Net value</th><th>Fee</th><th>Status</th><th>Moolre ID</th></tr>
+    {% for tx in transactions %}
+    <tr>
+      <td>{{ 'IN' if tx.direction == 'in' else 'OUT' }}</td>
+      <td>{{ tx.currency }} {{ '%.2f'|format(tx.amount) if tx.amount is not none else '—' }}</td>
+      <td>{{ '%.2f'|format(tx.value) if tx.value is not none else '—' }}</td>
+      <td>{{ '%.2f'|format(tx.fee) if tx.fee is not none else '—' }}</td>
+      <td><span class="tag {{ tags.get(tx.status,'mut') }}">{{ tx.status }}</span></td>
+      <td><code>{{ tx.moolre_transaction_id or '—' }}</code></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No transaction rows yet.</p>{% endif %}
+</div>
+
+<h2>Webhook events</h2>
+<div class="card">
+  {% if events %}
+    {% for event in events %}
+    <div style="border-bottom:1px solid var(--line);padding:10px 0">
+      <div class="row">
+        <span class="tag {{ 'ok' if event.verified else 'err' }}">
+          {{ 'verified' if event.verified else 'rejected' }}</span>
+        <span class="muted">{{ event.received_at.strftime('%Y-%m-%d %H:%M:%S') }}
+          from {{ event.source_ip }}</span>
+      </div>
+      <div class="muted" style="font-size:13px;margin:4px 0">{{ event.note }}</div>
+      <details><summary class="muted" style="cursor:pointer;font-size:13px">Raw payload</summary>
+        <pre>{{ event.payload }}</pre></details>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted">No callbacks received for this reference yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

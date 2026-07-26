@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.external_ref }}{% endblock %}
+
+{% block body %}
+{% set tags = {'paid':'ok','failed':'err','awaiting_payment':'pend',
+               'awaiting_otp':'pend','pending':'mut'} %}
+
+<h1>Order {{ order.external_ref }}</h1>
+<p class="sub">
+  <span class="tag {{ tags.get(order.status,'mut') }}">{{ order.status.replace('_',' ') }}</span>
+  &nbsp;{{ order.currency }} {{ '%.2f'|format(order.amount) }} · {{ order.customer_phone }}
+</p>
+
+<div class="card">
+  <table>
+    <tr><th>Item</th><th>Qty</th><th class="right">Price</th></tr>
+    {% for item in order.items %}
+    <tr>
+      <td>{{ item.product_name }}</td>
+      <td>{{ item.quantity }}</td>
+      <td class="right">{{ order.currency }} {{ '%.2f'|format(item.unit_price) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if order.status == 'awaiting_otp' %}
+<div class="card">
+  <h2 style="margin-top:0">OTP required</h2>
+  <p class="muted">This network asked for a one-time code before it will show the
+     payment prompt (response code <code>TP14</code>). Enter the code the customer received.</p>
+  <form method="post" action="{{ url_for('shop.submit_otp', external_ref=order.external_ref) }}">
+    <label>OTP code</label>
+    <input name="otp" required>
+    <div style="margin-top:12px"><button type="submit">Submit OTP</button></div>
+  </form>
+</div>
+{% endif %}
+
+{% if order.status == 'awaiting_payment' %}
+<div class="note">
+  <strong>Waiting for the customer.</strong>
+  {% if order.method == 'link' and order.payment_url %}
+    Their checkout page: <a href="{{ order.payment_url }}" target="_blank" rel="noopener">open payment link</a>.
+  {% else %}
+    A PIN prompt was pushed to {{ order.customer_phone }}. Once approved, Moolre
+    calls your webhook and this page will show "paid".
+  {% endif %}
+</div>
+{% endif %}
+
+{% if order.status == 'paid' %}
+<div class="note"><strong>Paid.</strong>
+  Confirmed {{ order.paid_at.strftime('%Y-%m-%d %H:%M') if order.paid_at }} UTC.
+  {% if order.moolre_transaction_id %}Moolre ref <code>{{ order.moolre_transaction_id }}</code>.{% endif %}
+</div>
+{% endif %}
+
+{% if order.status == 'failed' %}
+<div class="note warn"><strong>Failed.</strong> {{ order.failure_reason or 'No reason given.' }}</div>
+{% endif %}
+
+<div class="row">
+  <form method="post" action="{{ url_for('shop.refresh_status', external_ref=order.external_ref) }}">
+    <button class="ghost" type="submit">Check status with Moolre</button>
+  </form>
+  <a class="btn ghost" href="{{ url_for('admin.order_detail', external_ref=order.external_ref) }}">
+    Inspect in admin</a>
+  <a class="btn ghost" href="{{ url_for('shop.index') }}">Back to shop</a>
+</div>
+
+<p class="sub" style="margin-top:16px">
+  Not seeing an update? Before your callback URL is live, the webhook can't
+  reach you — use "Check status" to poll Moolre directly, or simulate the
+  callback from the admin order page.</p>
+{% endblock %}

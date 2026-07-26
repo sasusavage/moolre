@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Orders — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>Orders</h1>
+<p class="sub">Every order and where it stopped in the payment lifecycle.</p>
+
+<div class="row" style="margin-bottom:14px">
+  <a class="btn ghost small {{ 'on' if not active_status }}" href="{{ url_for('admin.orders') }}">All</a>
+  {% for status in ['pending','awaiting_payment','awaiting_otp','paid','failed'] %}
+    <a class="btn ghost small" href="{{ url_for('admin.orders', status=status) }}">
+      {{ status.replace('_',' ') }}</a>
+  {% endfor %}
+</div>
+
+<div class="card scroll">
+  {% if orders %}
+  {% set tags = {'paid':'ok','failed':'err','awaiting_payment':'pend','awaiting_otp':'pend','pending':'mut'} %}
+  <table>
+    <tr><th>Reference</th><th>Customer</th><th>Network</th><th>Amount</th>
+        <th>Method</th><th>Status</th><th>Created</th></tr>
+    {% for order in orders %}
+    <tr>
+      <td><a href="{{ url_for('admin.order_detail', external_ref=order.external_ref) }}">
+        <code>{{ order.external_ref }}</code></a></td>
+      <td>{{ order.customer_name or '—' }}<br><span class="muted">{{ order.customer_phone }}</span></td>
+      <td class="muted">{{ order.network }}</td>
+      <td>{{ order.currency }} {{ '%.2f'|format(order.amount) }}</td>
+      <td class="muted">{{ order.method }}</td>
+      <td><span class="tag {{ tags.get(order.status,'mut') }}">{{ order.status.replace('_',' ') }}</span></td>
+      <td class="muted">{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No orders match.</p>{% endif %}
+</div>
+{% endblock %}

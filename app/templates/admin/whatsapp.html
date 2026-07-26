@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}WhatsApp — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>WhatsApp</h1>
+<p class="sub">How business messaging on WhatsApp differs from SMS.</p>
+
+<div class="note warn">
+  <strong>You cannot send arbitrary WhatsApp text the way you can with SMS.</strong>
+  Meta controls this channel, and the rules are not Moolre's to waive:
+  <ul style="margin:8px 0 0;padding-left:20px">
+    <li><strong>Templates must be pre-approved.</strong> Any message you start a
+      conversation with has to match a template Meta has reviewed. You submit the
+      wording with placeholders, wait for approval, then fill the placeholders at
+      send time.</li>
+    <li><strong>The 24-hour window.</strong> Once a customer messages you, you may
+      reply with free-form text for 24 hours. After that you are back to templates
+      only.</li>
+    <li><strong>Templates are billed per conversation</strong>, not per message,
+      and marketing templates cost more than utility ones. This is the main
+      reason to keep receipts on SMS and reserve WhatsApp for things customers
+      actually want.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Where it fits in this project</h2>
+  <p class="muted">
+    Practically: use a <em>utility</em> template for order confirmations and
+    payment receipts, and send the payment link inside it. The customer taps
+    through to the hosted checkout, so WhatsApp becomes your storefront for
+    people who never visit a website.</p>
+  <p class="muted">
+    The exact endpoint and template payload depend on which sender your Moolre
+    account has provisioned, so this page stops at explaining the model rather
+    than guessing a request shape. Once your WhatsApp sender is approved, the
+    send call slots in beside
+    <code>send_sms()</code> in <code>app/services/moolre.py</code> — the surrounding
+    logging and status handling is already built.</p>
+</div>
+
+<h2>Recent paid orders</h2>
+<p class="sub">The customers you would send a receipt template to.</p>
+<div class="card scroll">
+  {% if orders %}
+  <table>
+    <tr><th>Reference</th><th>Customer</th><th>Phone</th><th>Amount</th><th>Paid</th></tr>
+    {% for order in orders %}
+    <tr>
+      <td><code>{{ order.external_ref }}</code></td>
+      <td>{{ order.customer_name or '—' }}</td>
+      <td>{{ order.customer_phone }}</td>
+      <td>{{ order.currency }} {{ '%.2f'|format(order.amount) }}</td>
+      <td class="muted">{{ order.paid_at.strftime('%Y-%m-%d %H:%M') if order.paid_at else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No paid orders yet.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}POS &amp; Links — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>POS, Payment IDs &amp; Links</h1>
+<p class="sub">The three ways to collect money without writing checkout code.</p>
+
+<div class="note">
+  <strong>Which one do you actually want?</strong>
+  <ul style="margin:8px 0 0;padding-left:20px">
+    <li><strong>Payment prompt</strong> (used by the shop) — you already know the
+      customer's number and push a PIN request to their phone. Best for an app
+      or site where the customer is present.</li>
+    <li><strong>Payment link / Web POS</strong> — Moolre hosts the checkout page.
+      You send a URL by WhatsApp, SMS, or a button on your site. Best when you
+      don't want payment details touching your server, or you have no backend.</li>
+    <li><strong>Payment ID</strong> — a permanent code tied to one customer. They
+      dial <code>*203*{id}#</code> and pay whenever they like, no internet
+      required. Best for recurring billing: rent, school fees, subscriptions,
+      or a market trader with no smartphone.</li>
+  </ul>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2 style="margin-top:0">Generate a payment link (Web POS)</h2>
+    <p class="muted" style="font-size:13px">
+      Returns a hosted checkout URL. Single-use by default — a reusable link
+      can be paid many times, which suits a donation page or a fixed-price item.</p>
+    <form method="post" action="{{ url_for('admin.create_payment_link') }}">
+      <label>Amount ({{ config.CURRENCY }})</label>
+      <input name="amount" placeholder="50.00" required>
+      <label>Notification email (optional)</label>
+      <input name="email" type="email" placeholder="you@business.com">
+      <label class="row" style="margin-top:12px">
+        <input type="checkbox" name="reusable" style="width:auto;margin-right:8px">
+        Reusable (can be paid more than once)</label>
+      <div style="margin-top:12px"><button type="submit">Create link</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Issue a Payment ID</h2>
+    <p class="muted" style="font-size:13px">
+      Creates a code the customer dials to pay you. Works on any phone with no
+      internet — the offline half of the business.</p>
+    <form method="post" action="{{ url_for('admin.create_payment_id') }}">
+      <label>Customer phone</label>
+      <input name="phone" placeholder="+233244000001" required>
+      <label>Customer name / unique identifier</label>
+      <input name="name" placeholder="Ama Mensah — Unit 4B" required>
+      <div style="margin-top:12px"><button type="submit">Generate Payment ID</button></div>
+    </form>
+  </div>
+</div>
+
+<h2>How billing works</h2>
+<div class="card">
+  <p class="muted" style="margin-top:0">
+    Moolre deducts its fee from each collection. The webhook shows both numbers:
+    <code>amount</code> is what the customer was charged, <code>value</code> is
+    what actually reached your wallet. The gap is the fee, shown in the Fee
+    column on the <a href="{{ url_for('admin.transactions') }}">Transactions page</a>.</p>
+  <p class="muted">
+    <strong>Settlement</strong> is separate from collection. Money accumulates in
+    your Moolre wallet, then moves to your bank or MoMo account on the schedule
+    configured on the wallet: instant, or daily at 4pm. Payouts you trigger
+    yourself (the <a href="{{ url_for('payouts.index') }}">Payouts page</a>) come
+    out of that same wallet balance, which is why a batch checks the balance
+    before it runs.</p>
+</div>
+{% endblock %}

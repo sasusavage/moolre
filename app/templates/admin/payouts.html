@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Payouts — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>Bulk payouts</h1>
+<p class="sub">Sending money out of your wallet to many recipients at once.</p>
+
+<div class="note warn">
+  <strong>The two rules that stop you losing money:</strong>
+  <ol style="margin:8px 0 0;padding-left:20px">
+    <li><strong>Check the balance before the batch.</strong> A batch that runs out
+      halfway leaves you reconciling partial payments by hand.</li>
+    <li><strong>A timeout is not a failure.</strong> If a transfer times out, the
+      money may well have gone. Never retry blindly — check its status by
+      <code>externalref</code> first. Retrying a successful payout pays twice,
+      and Moolre only blocks that if the reference is identical.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">New batch</h2>
+  <p class="muted" style="font-size:13px">
+    One recipient per line: <code>name, phone, amount</code> — plus an optional
+    network. If you leave the network off it is guessed from the number prefix.</p>
+  <form method="post" action="{{ url_for('payouts.create_batch') }}">
+    <label>Batch name</label>
+    <input name="name" placeholder="October staff payout">
+    <label>Recipients (CSV)</label>
+    <textarea name="recipients" placeholder="Kwame Boateng, 233244000001, 500.00, MTN
+Ama Mensah, 233200000002, 450.00, TELECEL
+Yaw Owusu, 233270000003, 300.00"></textarea>
+    <div style="margin-top:12px"><button type="submit">Create batch</button></div>
+  </form>
+</div>
+
+<h2>Batches</h2>
+<div class="card scroll">
+  {% if batches %}
+  <table>
+    <tr><th>Name</th><th>Recipients</th><th>Total</th><th>Status</th><th>Created</th></tr>
+    {% for batch in batches %}
+    <tr>
+      <td><a href="{{ url_for('payouts.detail', batch_id=batch.id) }}">{{ batch.name }}</a></td>
+      <td>{{ batch.items|length }}</td>
+      <td>{{ config.CURRENCY }} {{ '%.2f'|format(batch.total_amount) }}</td>
+      <td><span class="tag {{ 'ok' if batch.status == 'complete' else 'mut' }}">{{ batch.status }}</span></td>
+      <td class="muted">{{ batch.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No batches yet.</p>{% endif %}
+</div>
+{% endblock %}

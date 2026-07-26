@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Shop — Moolre Sandbox{% endblock %}
+
+{% block body %}
+<h1>Demo Storefront</h1>
+<p class="sub">Dummy products wired to real Moolre mobile money collections.
+   Pick an item, enter a phone number, and watch the payment lifecycle.</p>
+
+<div class="note">
+  <strong>How a collection works:</strong> you send a payment request →
+  Moolre pushes a PIN prompt to the customer's phone → they approve →
+  Moolre calls your webhook. The money is <em>never</em> confirmed by the
+  first response, only by the callback. That is why the order sits in
+  "awaiting payment" until the webhook lands.
+</div>
+
+<div class="grid g3">
+  {% for product in products %}
+  <div class="card">
+    <div style="font-size:34px">{{ product.image_emoji }}</div>
+    <div style="font-weight:600;margin-top:6px">{{ product.name }}</div>
+    <div class="muted" style="font-size:13px;min-height:38px">{{ product.description }}</div>
+    <div style="font-size:19px;font-weight:650;margin:8px 0">
+      {{ config.CURRENCY }} {{ '%.2f'|format(product.price) }}</div>
+
+    <form method="post" action="{{ url_for('shop.checkout') }}">
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+
+      <label>Customer name</label>
+      <input name="name" placeholder="Ama Mensah">
+
+      <label>Mobile money number</label>
+      <input name="phone" placeholder="233244000001" required>
+
+      <label>Network</label>
+      <select name="network">
+        <option value="">Auto-detect from number</option>
+        {% for network in networks %}<option value="{{ network }}">{{ network }}</option>{% endfor %}
+      </select>
+
+      <label>Quantity</label>
+      <input name="quantity" type="number" value="1" min="1">
+
+      <label>Payment method</label>
+      <select name="method">
+        <option value="prompt">USSD prompt (push to phone)</option>
+        <option value="link">Hosted payment link (Web POS)</option>
+      </select>
+
+      <div style="margin-top:12px"><button type="submit">Pay now</button></div>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
